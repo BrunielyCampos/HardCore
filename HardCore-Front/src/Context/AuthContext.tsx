@@ -7,6 +7,7 @@ export interface UsuarioLogado {
   email: string;
   perfilRaw: string;
   perfil: PerfilFront | string;
+  endereco?: string;
 }
 
 export interface CadastroPayload {
@@ -28,7 +29,33 @@ interface AuthContextType {
   logout: () => void;
 }
 
+const ENDERECO_POR_EMAIL_KEY = "@hardcore:enderecos_usuarios";
+
 const AuthContext = createContext<AuthContextType>({} as AuthContextType);
+
+function lerEnderecoPorEmail(email?: string | null): string | undefined {
+  if (!email) return undefined;
+  try {
+    const raw = localStorage.getItem(ENDERECO_POR_EMAIL_KEY);
+    if (!raw) return undefined;
+    const mapa = JSON.parse(raw) as Record<string, string>;
+    return mapa[email.trim().toLowerCase()];
+  } catch {
+    return undefined;
+  }
+}
+
+function salvarEnderecoPorEmail(email: string, endereco: string): void {
+  if (!email.trim() || !endereco.trim()) return;
+  try {
+    const raw = localStorage.getItem(ENDERECO_POR_EMAIL_KEY);
+    const mapa = raw ? (JSON.parse(raw) as Record<string, string>) : {};
+    mapa[email.trim().toLowerCase()] = endereco.trim();
+    localStorage.setItem(ENDERECO_POR_EMAIL_KEY, JSON.stringify(mapa));
+  } catch {
+    // ignora erro de storage
+  }
+}
 
 export function mapearPerfilBackParaFront(perfilBack?: string | null): string {
   if (!perfilBack) return "";
@@ -55,12 +82,14 @@ function decodificarToken(token: string): UsuarioLogado | null {
     const payloadJson = atob(payloadBase64.replace(/-/g, "+").replace(/_/g, "/"));
     const payload = JSON.parse(payloadJson);
     const perfilRaw = String(payload.perfil ?? "");
+    const email = String(payload.sub ?? "");
 
     return {
       usuarioId: payload.usuarioId ?? payload.adminId,
-      email: payload.sub,
+      email,
       perfilRaw,
       perfil: mapearPerfilBackParaFront(perfilRaw),
+      endereco: payload.endereco ?? lerEnderecoPorEmail(email),
     };
   } catch {
     return null;
@@ -114,6 +143,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const errorText = await response.text();
       throw new Error(errorText || "Erro ao criar conta. Verifique os dados.");
     }
+
+    salvarEnderecoPorEmail(dados.email, dados.endereco);
   };
 
   const logout = () => {

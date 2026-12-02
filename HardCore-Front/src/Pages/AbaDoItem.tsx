@@ -30,6 +30,10 @@ export default function AbaDoItem() {
   const produto = produtos.find((p) => p.id === id);
 
   useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [id]);
+
+  useEffect(() => {
     if (!id) return;
 
     const carregarAvaliacoes = async () => {

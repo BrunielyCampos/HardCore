@@ -1,27 +1,54 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext";
+import { ENDERECO_CHECKOUT_KEY } from "./Identificacao";
 import caveira from "../assets/CatalogoAsset/image 13.png";
 import hardocre3 from "../assets/CatalogoAsset/Hardocre 3.png";
 import hardocre4 from "../assets/CatalogoAsset/Hardocre 4.png";
 import vector3 from "../assets/CatalogoAsset/Vector 3.svg";
 import "./Cadastro.css";
 
+export const ENDERECO_CADASTRO_DETALHADO_KEY = "@hardcore:endereco_cadastro_detalhado";
+
+export interface EnderecoDetalhado {
+  rua: string;
+  bairro: string;
+  numero: string;
+  complemento: string;
+}
+
 interface FormDataState {
   nome: string;
   email: string;
   senha: string;
-  endereco: string;
+  rua: string;
+  bairro: string;
+  numero: string;
+  complemento: string;
   marketing: boolean;
   terms: boolean;
 }
 
 const inputFields = [
-  { id: "nome", label: "Nome completo", type: "text", animClass: "anim-nome" },
-  { id: "email", label: "E-mail", type: "email", animClass: "anim-email" },
-  { id: "senha", label: "Senha (mín. 6)", type: "password", animClass: "anim-senha" },
-  { id: "endereco", label: "Endereço", type: "text", animClass: "anim-sobrenome" },
+  { id: "nome", label: "Nome completo", type: "text", animClass: "anim-nome", required: true },
+  { id: "email", label: "E-mail", type: "email", animClass: "anim-email", required: true },
+  { id: "senha", label: "Senha (mín. 6)", type: "password", animClass: "anim-senha", required: true },
+  { id: "rua", label: "Rua", type: "text", animClass: "anim-sobrenome", required: true },
+  { id: "bairro", label: "Bairro", type: "text", animClass: "anim-cpf", required: true },
+  { id: "numero", label: "Número", type: "text", animClass: "anim-rg", required: true },
+  { id: "complemento", label: "Complemento (Opcional)", type: "text", animClass: "anim-sobrenome", required: false },
 ];
+
+export function formatarEnderecoEntrega({ rua, bairro, numero, complemento }: EnderecoDetalhado): string {
+  const partes = [
+    `${rua.trim()}, ${numero.trim()}`.replace(/^,\s*|,\s*$/g, ""),
+    bairro.trim(),
+  ];
+  if (complemento.trim()) {
+    partes.push(complemento.trim());
+  }
+  return partes.filter(Boolean).join(" - ");
+}
 
 interface CheckboxProps {
   id: string;
@@ -86,9 +113,10 @@ interface AnimatedInputProps {
   value: string;
   onChange: (e: ChangeEvent<HTMLInputElement>) => void;
   animClass: string;
+  required?: boolean;
 }
 
-function AnimatedInput({ id, label, type = "text", value, onChange, animClass }: AnimatedInputProps) {
+function AnimatedInput({ id, label, type = "text", value, onChange, animClass, required = true }: AnimatedInputProps) {
   const [isFocused, setIsFocused] = useState(false);
   const hasContent = value.length > 0;
   const isActive = isFocused || hasContent;
@@ -103,7 +131,7 @@ function AnimatedInput({ id, label, type = "text", value, onChange, animClass }:
         onChange={onChange}
         onFocus={() => setIsFocused(true)}
         onBlur={() => setIsFocused(false)}
-        required
+        required={required}
         className="peer h-full w-full bg-transparent pt-4 font-['Inter',sans-serif] text-[23.5px] italic text-white focus:outline-none"
       />
       <label
@@ -126,7 +154,10 @@ export function Cadastro() {
     nome: "",
     email: "",
     senha: "",
-    endereco: "",
+    rua: "",
+    bairro: "",
+    numero: "",
+    complemento: "",
     marketing: false,
     terms: false,
   });
@@ -162,16 +193,26 @@ export function Cadastro() {
       return;
     }
 
+    const enderecoDetalhado: EnderecoDetalhado = {
+      rua: formData.rua,
+      bairro: formData.bairro,
+      numero: formData.numero,
+      complemento: formData.complemento,
+    };
+    const enderecoFormatado = formatarEnderecoEntrega(enderecoDetalhado);
+
     setCarregando(true);
     try {
       await cadastrar({
         nome: formData.nome,
         email: formData.email,
         senha: formData.senha,
-        endereco: formData.endereco,
+        endereco: enderecoFormatado,
         pix: "",
         contaBancaria: "",
       });
+      localStorage.setItem(ENDERECO_CADASTRO_DETALHADO_KEY, JSON.stringify(enderecoDetalhado));
+      localStorage.setItem(ENDERECO_CHECKOUT_KEY, enderecoFormatado);
       navigate("/login");
     } catch (err) {
       setErro(err instanceof Error ? err.message : "Erro ao criar conta.");
@@ -197,7 +238,7 @@ export function Cadastro() {
         />
 
         <form
-          className="absolute left-[338px] top-[156px] flex h-[939px] w-[804px] flex-col items-center rounded-[9.54px] border-[0.87px] border-solid border-[#4F4F4F] bg-[linear-gradient(0deg,#740303_4%,#980808_17%,#111111_48%,#000000_100%)] pt-[53px]"
+          className="absolute left-[338px] top-[156px] flex min-h-[939px] w-[804px] flex-col items-center rounded-[9.54px] border-[0.87px] border-solid border-[#4F4F4F] bg-[linear-gradient(0deg,#740303_4%,#980808_17%,#111111_48%,#000000_100%)] px-6 py-[53px]"
           onSubmit={handleSubmit}
         >
           <div className="z-10 flex flex-col items-center">
@@ -209,7 +250,7 @@ export function Cadastro() {
             </p>
           </div>
 
-          <div className="z-10 mt-[70px] grid grid-cols-2 gap-x-[9px] gap-y-[26px]">
+          <div className="z-10 mt-[55px] grid grid-cols-2 gap-x-[9px] gap-y-[22px]">
             {inputFields.map((field) => (
               <AnimatedInput
                 key={field.id}
@@ -219,11 +260,12 @@ export function Cadastro() {
                 value={formData[field.id as keyof FormDataState] as string}
                 onChange={handleChange}
                 animClass={field.animClass}
+                required={field.required}
               />
             ))}
           </div>
 
-          <div className="z-10 mt-[40px] flex w-[730px] flex-col gap-[33px] pl-[5px]">
+          <div className="z-10 mt-[36px] flex w-[730px] flex-col gap-[28px] pl-[5px]">
             <label className="flex cursor-pointer items-center gap-[9px] font-['Metal_Mania',cursive] text-[18px] leading-relaxed text-white transition-colors duration-200 hover:text-[#FF7777]">
               <Checkbox id="marketing" checked={formData.marketing} onChange={handleCheckboxChange} />
               <span className="flex items-center gap-[6px]">
@@ -266,7 +308,7 @@ export function Cadastro() {
           <button
             type="submit"
             disabled={carregando}
-            className="btn-rectangle-anim relative z-10 mt-[45px] flex h-[102px] w-[492px] cursor-pointer items-center justify-center rounded-[10px] border-none shadow-md transition-transform duration-200 active:scale-95 disabled:opacity-60"
+            className="btn-rectangle-anim relative z-10 mt-[40px] flex h-[102px] w-[492px] cursor-pointer items-center justify-center rounded-[10px] border-none shadow-md transition-transform duration-200 active:scale-95 disabled:opacity-60"
           >
             <span
               style={{
@@ -283,7 +325,7 @@ export function Cadastro() {
 
           <Link
             to="/login"
-            className="z-10 mt-[28px] flex items-center gap-[8px] font-['Metal_Mania',cursive] text-[22px] text-white transition-all duration-200 hover:scale-105 hover:text-[#FF7777]"
+            className="z-10 mt-[24px] flex items-center gap-[8px] font-['Metal_Mania',cursive] text-[22px] text-white transition-all duration-200 hover:scale-105 hover:text-[#FF7777]"
           >
             <span>Já tem uma conta</span>
             <img

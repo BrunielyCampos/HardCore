@@ -1,7 +1,13 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import HeaderSimples from '../Componentes/HeaderSimples/HeaderSimples';
 import Footer from '../Componentes/Footer/FooterPagamento';
+import { useAuth } from '../Context/AuthContext';
+import {
+  ENDERECO_CADASTRO_DETALHADO_KEY,
+  formatarEnderecoEntrega,
+  type EnderecoDetalhado,
+} from './Cadastro';
 
 import iconIdentificacao from '../assets/InformacoesAsset/Identificacao.svg';
 import iconPagamento from '../assets/InformacoesAsset/Pagamento.svg';
@@ -9,15 +15,47 @@ import iconConfirmacao from '../assets/InformacoesAsset/Confirmacao.svg';
 
 export const ENDERECO_CHECKOUT_KEY = '@hardcore:endereco_checkout';
 
+function parsearEnderecoTexto(texto?: string): EnderecoDetalhado {
+  if (!texto) {
+    return { rua: '', bairro: '', numero: '', complemento: '' };
+  }
+
+  const partes = texto.split(' - ').map((p) => p.trim()).filter(Boolean);
+  const primeiraParte = partes[0] ?? '';
+  const matchRuaNumero = primeiraParte.match(/^(.*?),\s*([^,]+)$/);
+
+  return {
+    rua: matchRuaNumero ? matchRuaNumero[1].trim() : primeiraParte,
+    numero: matchRuaNumero ? matchRuaNumero[2].trim() : '',
+    bairro: partes[1] ?? '',
+    complemento: partes.slice(2).join(' - '),
+  };
+}
+
 export default function Identificacao() {
   const navigate = useNavigate();
+  const { usuario } = useAuth() as { usuario?: { endereco?: string } | null };
 
-  const [endereco, setEndereco] = useState({
-    rua: '',
-    bairro: '',
-    numero: '',
-    complemento: ''
+  const [endereco, setEndereco] = useState<EnderecoDetalhado>(() => {
+    try {
+      const salvo = localStorage.getItem(ENDERECO_CADASTRO_DETALHADO_KEY);
+      if (salvo) {
+        return JSON.parse(salvo) as EnderecoDetalhado;
+      }
+    } catch {
+      // ignora JSON inválido
+    }
+    return parsearEnderecoTexto(usuario?.endereco);
   });
+
+  useEffect(() => {
+    if (usuario?.endereco) {
+      setEndereco((atual) => {
+        if (atual.rua || atual.bairro || atual.numero) return atual;
+        return parsearEnderecoTexto(usuario.endereco);
+      });
+    }
+  }, [usuario?.endereco]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setEndereco({ ...endereco, [e.target.name]: e.target.value });
@@ -25,14 +63,8 @@ export default function Identificacao() {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const partes = [
-      `${endereco.rua.trim()}, ${endereco.numero.trim()}`,
-      endereco.bairro.trim(),
-    ];
-    if (endereco.complemento.trim()) {
-      partes.push(endereco.complemento.trim());
-    }
-    const enderecoFormatado = partes.filter(Boolean).join(' - ');
+    const enderecoFormatado = formatarEnderecoEntrega(endereco);
+    localStorage.setItem(ENDERECO_CADASTRO_DETALHADO_KEY, JSON.stringify(endereco));
     localStorage.setItem(ENDERECO_CHECKOUT_KEY, enderecoFormatado);
     navigate('/pagamento');
   };

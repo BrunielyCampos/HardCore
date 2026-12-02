@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation } from 'react-router-dom';
 import { Cadastro } from './Pages/Cadastro';
 import Login from './Pages/Login';
 import Home from './Pages/Home';
@@ -18,12 +19,23 @@ import GerenciarEntregas from './Pages/GerenciarEntregas';
 import MeusPedidos from './Pages/MeusPedidos';
 import GerenciarUsuarios from './Pages/GerenciarUsuarios';
 import Categoria from './Pages/Categoria';
+import Busca from './Pages/Busca';
 import { ProtectedRoute } from './Componentes/ProtectedRoute';
 import { CheckoutRoute } from './Componentes/CheckoutRoute';
 import { AuthProvider } from './Context/AuthContext';
 import { CarrinhoProvider } from './Context/CarrinhoContext';
 import { ProdutoProvider } from './Context/ProdutoContext';
 import { PedidoProvider } from './Context/PedidoContext';
+
+function ScrollToTop() {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+
+  return null;
+}
 
 export default function App() {
   return (
@@ -32,6 +44,7 @@ export default function App() {
         <PedidoProvider>
           <CarrinhoProvider>
             <BrowserRouter>
+              <ScrollToTop />
               <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/home" element={<Home />} />
@@ -40,6 +53,7 @@ export default function App() {
                 <Route path="/produto/:id" element={<PaginaItem />} />
                 <Route path="/mais-vendidos" element={<MaisVendidos />} />
                 <Route path="/categoria/:categoria" element={<Categoria />} />
+                <Route path="/buscar" element={<Busca />} />
 
                 <Route
                   element={

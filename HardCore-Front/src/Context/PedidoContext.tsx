@@ -1,4 +1,4 @@
-import { createContext, useState, useContext, useCallback, useEffect } from 'react';
+import { createContext, useState, useContext, useCallback, useEffect, useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { ProdutoCarrinho } from './CarrinhoContext';
 import { useAuth } from './AuthContext';
@@ -12,6 +12,7 @@ export type StatusEntrega =
 
 export interface Pedido {
   id: string;
+  idCliente?: number;
   itens: ProdutoCarrinho[];
   valorTotal: number;
   status: StatusEntrega;
@@ -75,6 +76,9 @@ const PedidoContext = createContext<PedidoContextData>({} as PedidoContextData);
 export function PedidoProvider({ children }: { children: ReactNode }) {
   const { token, usuario } = useAuth();
 
+  const isCliente = usuario?.perfil === 'CLIENTE';
+  const clienteIdAtual = usuario?.usuarioId != null ? Number(usuario.usuarioId) : null;
+
   const [pedidos, setPedidos] = useState<Pedido[]>(() => {
     try {
       const salvos = localStorage.getItem(PEDIDOS_LISTA_KEY);
@@ -106,7 +110,6 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
     try {
       localStorage.setItem(PEDIDOS_LISTA_KEY, JSON.stringify(pedidos));
     } catch {
-      // ignora erro de storage
     }
   }, [pedidos]);
 
@@ -120,7 +123,6 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
           }));
           setPedidos(parsed);
         } catch {
-          // ignora erro de parse
         }
       }
     };
@@ -137,15 +139,31 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         sessionStorage.removeItem(STORAGE_KEY);
       }
     } catch {
-      // ignora erro de storage
     }
   }, []);
+
+  useEffect(() => {
+    if (!usuario) {
+      setPedidoAtivo(null);
+      return;
+    }
+    if (isCliente && clienteIdAtual !== null && pedidoAtivo && pedidoAtivo.idCliente !== clienteIdAtual) {
+      setPedidoAtivo(null);
+    }
+  }, [usuario, isCliente, clienteIdAtual, pedidoAtivo, setPedidoAtivo]);
 
   useEffect(() => {
     if (pedidoAtivo) {
       setPedidos((prev) => [pedidoAtivo, ...prev.filter((p) => p.id !== pedidoAtivo.id)]);
     }
   }, [pedidoAtivo]);
+
+  const pedidosVisiveis = useMemo(() => {
+    if (isCliente && clienteIdAtual !== null) {
+      return pedidos.filter((p) => p.idCliente === clienteIdAtual);
+    }
+    return pedidos;
+  }, [pedidos, isCliente, clienteIdAtual]);
 
   const authHeaders = useCallback((): HeadersInit => {
     const headers: Record<string, string> = { 'Content-Type': 'application/json' };
@@ -164,6 +182,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
         resultado = {
           id: String(dto.id),
+          idCliente: dto.idCliente ?? existente?.idCliente,
           itens: existente?.itens || [],
           valorTotal: dto.valorCompra ?? existente?.valorTotal ?? 0,
           status: mapearEstadoParaStatus(dto.estado),
@@ -187,6 +206,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
       const pedidoFinal: Pedido = resultado ?? {
         id: String(dto.id),
+        idCliente: dto.idCliente,
         itens: [],
         valorTotal: dto.valorCompra ?? 0,
         status: mapearEstadoParaStatus(dto.estado),
@@ -266,6 +286,7 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
 
     const novoPedido: Pedido = {
       id: String(dadosFinais.id),
+      idCliente: dadosFinais.idCliente ?? idCliente,
       itens,
       valorTotal: dadosFinais.valorCompra ?? valorTotal,
       status: mapearEstadoParaStatus(dadosFinais.estado),
@@ -291,13 +312,16 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
         if (!res.ok) return null;
 
         const dto: PedidoBackendDTO = await res.json();
+        if (isCliente && clienteIdAtual !== null && dto.idCliente !== clienteIdAtual) {
+          return null;
+        }
         return atualizarPedidoLocalComDTO(dto, id);
       } catch (err) {
         console.error('Erro ao consultar pedido:', err);
         return null;
       }
     },
-    [authHeaders, atualizarPedidoLocalComDTO]
+    [authHeaders, atualizarPedidoLocalComDTO, isCliente, clienteIdAtual]
   );
 
   const cancelarPedido = useCallback(
@@ -366,13 +390,16 @@ export function PedidoProvider({ children }: { children: ReactNode }) {
   };
 
   const obterPedido = (id: string) => {
-    return pedidos.find((p) => p.id === id) || (pedidoAtivo?.id === id ? pedidoAtivo : undefined);
+    return (
+      pedidosVisiveis.find((p) => p.id === id) ||
+      (pedidoAtivo?.id === id ? pedidoAtivo : undefined)
+    );
   };
 
   return (
     <PedidoContext.Provider
       value={{
-        pedidos,
+        pedidos: pedidosVisiveis,
         pedidoAtivo,
         setPedidoAtivo,
         criarPedido,

@@ -308,6 +308,8 @@ export default function MeusPedidos() {
                 pedido.status === 'Reembolso pendente' ||
                 pedido.estadoBackend === 'CANCELAMENTO_SOLICITADO';
               const entregaEfetuada = estado === 'ENTREGA_FEITA' || pedido.status === 'Entregue';
+              const pedidoReembolsado =
+                pagamentoEstornado && (entregaEfetuada || entrega?.confirmacaoCliente === true);
               const cancelada = estado === 'CANCELADA' || pedidoCancelado;
               const pagamentoPendente =
                 !pedidoCancelado &&
@@ -339,21 +341,23 @@ export default function MeusPedidos() {
                 enderecoFallback ||
                 'Endereço não informado';
 
-              const labelStatus = pedidoCancelado
-                ? 'Pedido cancelado'
-                : reembolsoPendente
-                  ? 'Reembolso pendente'
-                  : pagamentoEstornado
-                    ? 'Pedido reembolsado'
-                    : estado === 'EM_ENTREGA'
-                      ? 'Em rota de entrega'
-                      : estado === 'ENTREGA_FEITA'
-                        ? 'Entrega efetuada'
-                        : estado === 'CANCELADA'
-                          ? 'Entrega cancelada'
-                          : pedido.status === 'Confirmado'
-                            ? 'Em separação'
-                            : pedido.status;
+              const labelStatus = pedidoReembolsado
+                ? 'Pedido reembolsado'
+                : pedidoCancelado
+                  ? 'Pedido cancelado'
+                  : reembolsoPendente
+                    ? 'Reembolso pendente'
+                    : pagamentoEstornado
+                      ? 'Pedido reembolsado'
+                      : estado === 'EM_ENTREGA'
+                        ? 'Em rota de entrega'
+                        : estado === 'ENTREGA_FEITA'
+                          ? 'Entrega efetuada'
+                          : estado === 'CANCELADA'
+                            ? 'Entrega cancelada'
+                            : pedido.status === 'Confirmado'
+                              ? 'Em separação'
+                              : pedido.status;
 
               return (
                 <div
@@ -377,10 +381,10 @@ export default function MeusPedidos() {
                     <div className="flex flex-wrap items-center gap-3">
                       <span
                         className={`rounded-[5px] border px-3 py-1.5 text-[13px] font-bold ${
-                          cancelada || pagamentoEstornado
-                            ? 'border-[#FF5555] bg-[#3F0909] text-[#FF6666]'
-                            : reembolsoPendente
-                              ? 'border-[#FFB26B] bg-[#2A1A0A] text-[#FFB26B]'
+                          pedidoReembolsado || reembolsoPendente
+                            ? 'border-[#FFB26B] bg-[#2A1A0A] text-[#FFB26B]'
+                            : cancelada || pagamentoEstornado
+                              ? 'border-[#FF5555] bg-[#3F0909] text-[#FF6666]'
                               : estado === 'ENTREGA_FEITA'
                                 ? 'border-[#4ADE80] bg-[#123524] text-[#4ADE80]'
                                 : 'border-[#FFB26B] bg-[#2A1A0A] text-[#FFB26B]'

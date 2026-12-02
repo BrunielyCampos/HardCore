@@ -254,7 +254,7 @@ export default function Pagamento() {
           <div className="flex flex-col items-center w-full max-w-[700px] bg-gradient-to-b from-[#252222] to-[#413F3F] rounded-[7px] py-[50px] px-[40px] shadow-xl gap-5">
             <div className="text-center">
               <h2 className="text-white text-[28px] font-['Iosevka_Charon'] font-bold">
-                Pagamento via PIX (AbacatePay)
+                Pagamento via PIX
               </h2>
               <p className="text-white/70 text-[15px] mt-1">
                 Total do pedido:{' '}
@@ -268,7 +268,7 @@ export default function Pagamento() {
               <div className="flex flex-col items-center gap-3 py-6">
                 <div className="h-10 w-10 rounded-full border-4 border-[#FF0000] border-t-transparent animate-spin" />
                 <p className="text-white/80 text-sm">
-                  Gerando seu QR Code PIX na AbacatePay...
+                  Gerando seu QR Code PIX...
                 </p>
               </div>
             )}

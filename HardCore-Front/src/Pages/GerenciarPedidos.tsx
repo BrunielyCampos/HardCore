@@ -15,7 +15,7 @@ import {
 const ENDERECO_CHECKOUT_KEY = '@hardcore:endereco_checkout';
 
 export default function GerenciarPedidos() {
-  const { pedidos, atualizarEntrega, cancelarPedido, confirmarReembolso, estornarPedido } = usePedidos();
+  const { pedidos, atualizarEntrega, confirmarReembolso } = usePedidos();
   const { token } = useAuth();
 
   const [entregadores, setEntregadores] = useState<EntregadorDTO[]>([]);
@@ -117,19 +117,6 @@ export default function GerenciarPedidos() {
     }
   };
 
-  const handleCancelarPedido = async (idPedido: string) => {
-    if (!window.confirm(`Cancelar o pedido #${idPedido}?`)) return;
-    try {
-      setProcessandoId(idPedido);
-      setErroGlobal(null);
-      await cancelarPedido(idPedido);
-    } catch (err) {
-      setErroGlobal(err instanceof Error ? err.message : 'Erro ao cancelar pedido.');
-    } finally {
-      setProcessandoId(null);
-    }
-  };
-
   const handleConfirmarReembolso = async (idPedido: string) => {
     const motivo = window.prompt(
       `Motivo/observação da confirmação de reembolso para o pedido #${idPedido}:`,
@@ -145,21 +132,6 @@ export default function GerenciarPedidos() {
       alert(`Reembolso do pedido #${idPedido} confirmado e estornado!`);
     } catch (err) {
       setErroGlobal(err instanceof Error ? err.message : 'Erro ao confirmar reembolso.');
-    } finally {
-      setProcessandoId(null);
-    }
-  };
-
-  const handleEstornarPedido = async (idPedido: string) => {
-    const motivo = window.prompt(`Motivo do estorno para o pedido #${idPedido}:`);
-    if (!motivo || !motivo.trim()) return;
-    try {
-      setProcessandoId(idPedido);
-      setErroGlobal(null);
-      await estornarPedido(idPedido, motivo.trim());
-      alert(`Estorno do pedido #${idPedido} realizado!`);
-    } catch (err) {
-      setErroGlobal(err instanceof Error ? err.message : 'Erro ao estornar pedido.');
     } finally {
       setProcessandoId(null);
     }
@@ -382,22 +354,6 @@ export default function GerenciarPedidos() {
                           {entregue && (
                             <span className="text-[#4dabf7] text-[12px] font-semibold">Finalizado</span>
                           )}
-                          <div className="flex gap-2">
-                            <button
-                              disabled={processandoId === prod.id}
-                              onClick={() => handleCancelarPedido(prod.id)}
-                              className="px-2 py-1 border border-[#FF5555] text-[#FF7070] text-[10px] font-bold rounded-[4px] hover:bg-[#391719] cursor-pointer disabled:opacity-50"
-                            >
-                              CANCELAR PEDIDO
-                            </button>
-                            <button
-                              disabled={processandoId === prod.id}
-                              onClick={() => handleEstornarPedido(prod.id)}
-                              className="px-2 py-1 border border-[#FFB26B] text-[#FFB26B] text-[10px] font-bold rounded-[4px] hover:bg-[#3D250E] cursor-pointer disabled:opacity-50"
-                            >
-                              ESTORNAR
-                            </button>
-                          </div>
                         </>
                       )}
                     </div>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, type FormEvent } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useCarrinho } from '../../Context/CarrinhoContext';
 import { useAuth } from '../../Context/AuthContext';
 import DepartamentoButton from '../BotoesHeader/DepartamentoButton';
@@ -19,6 +19,8 @@ import iconVendidosBlack from '../BotoesHeader/AssetsBotao/iconmind_best-seller-
 
 export default function HeaderSimples() {
   const [isDepartamentoOpen, setIsDepartamentoOpen] = useState(false);
+  const [busca, setBusca] = useState('');
+  const navigate = useNavigate();
   const { quantidadeCarrinho } = useCarrinho();
   const { isAuthenticated, usuario, logout } = useAuth();
 
@@ -36,17 +38,21 @@ export default function HeaderSimples() {
   const isEntregador =
     perfilNormalizado === 'ENTREGADOR';
 
+  const handleBuscar = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const termo = busca.trim();
+    if (!termo) return;
+    navigate(`/buscar?q=${encodeURIComponent(termo)}`);
+  };
+
   return (
     <header className="fixed top-0 left-0 w-full h-[140px] z-50 bg-white shrink-0 shadow-md flex justify-center items-center">
-      {/* Background e Logos */}
       <div className="absolute inset-0 overflow-hidden pointer-events-none z-0">
-        {/* Fundo Estático Vermelho */}
         <div
           className="absolute inset-0 w-full h-[140px]"
           style={{ background: 'linear-gradient(168deg, #131313 0%, #3D0000 28%, #200000 50%, #030000 92%)' }}
         />
 
-        {/* Link com tamanho fixo atuando como contêiner absoluto */}
         <Link
           to="/home"
           className="absolute left-0 top-0 w-[250px] h-[140px] block cursor-pointer pointer-events-auto z-30 transition-transform hover:scale-105"
@@ -64,18 +70,23 @@ export default function HeaderSimples() {
         </Link>
       </div>
 
-      {/* Container Central Flexível */}
       <div className="relative z-20 flex flex-col justify-center items-center gap-[15px] w-full max-w-[1000px] ml-[150px]">
-        {/* Linha 1: Input e Acessos */}
         <div className="flex items-center justify-center gap-[30px] w-full">
-          <div className="flex h-[40px] w-[380px] items-center gap-[14px] rounded-tl-[20px] rounded-br-[20px] rounded-bl-[5px] bg-white px-[15px] shadow-lg">
-            <img src={iconSearch} alt="Buscar" className="h-[20px] w-[20px] object-contain opacity-70" />
+          <form
+            onSubmit={handleBuscar}
+            className="flex h-[40px] w-[380px] items-center gap-[14px] rounded-tl-[20px] rounded-br-[20px] rounded-bl-[5px] bg-white px-[15px] shadow-lg pointer-events-auto"
+          >
+            <button type="submit" aria-label="Buscar produtos" className="cursor-pointer flex items-center justify-center">
+              <img src={iconSearch} alt="Buscar" className="h-[20px] w-[20px] object-contain opacity-70 hover:opacity-100" />
+            </button>
             <input
               type="text"
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
               placeholder="Buscar produtos"
               className="w-full bg-transparent font-['Inter'] text-[16px] font-extralight italic text-black placeholder:text-black/40 focus:outline-none"
             />
-          </div>
+          </form>
 
           <div className="flex items-center gap-[10px]">
             {isAuthenticated && usuario ? (
@@ -166,7 +177,6 @@ export default function HeaderSimples() {
             )}
           </div>
 
-          {/* Carrinho Dinâmico */}
           <div className="relative flex h-[46px] w-[46px] items-center justify-center pointer-events-auto">
             {quantidadeCarrinho > 0 ? (
               <Link to="/carrinho" className="hover:scale-105 transition-transform cursor-pointer h-full w-full flex items-center justify-center">
@@ -186,7 +196,6 @@ export default function HeaderSimples() {
           </div>
         </div>
 
-        {/* Linha 2: Botões */}
         <div className="flex items-center justify-center gap-[20px] w-full mr-[280px]">
           <div className="relative">
             <DepartamentoButton
