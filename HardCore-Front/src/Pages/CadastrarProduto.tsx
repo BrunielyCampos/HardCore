@@ -12,7 +12,6 @@ export default function CadastrarProduto() {
   const { produtos, adicionarProduto, atualizarProduto } = useProdutos();
 
   const [nome, setNome] = useState('');
-  const [sku, setSku] = useState('');
   const [categoria, setCategoria] = useState('Processadores');
   const [secaoVitrine, setSecaoVitrine] = useState<SecaoVitrine>('Nenhuma');
   const [descricao, setDescricao] = useState('');
@@ -23,15 +22,15 @@ export default function CadastrarProduto() {
   const [controlarEstoque, setControlarEstoque] = useState(true);
   const [salvando, setSalvando] = useState(false);
 
-  // Preenche os campos automaticamente quando estiver editando
   useEffect(() => {
     if (isEdicao && id) {
       const prodExistente = produtos.find((p) => p.id === id);
       if (prodExistente) {
         setNome(prodExistente.nome);
-        setSku(prodExistente.sku);
         setCategoria(prodExistente.categoria);
-        setSecaoVitrine(prodExistente.secaoVitrine);
+        setSecaoVitrine(
+          prodExistente.secaoVitrine === 'Destaque' ? 'Nenhuma' : prodExistente.secaoVitrine
+        );
         setDescricao(prodExistente.descricao);
         setPrecoVenda(String(prodExistente.precoVenda));
         setPrecoPromocional(prodExistente.precoPromocional ? String(prodExistente.precoPromocional) : '');
@@ -56,7 +55,7 @@ export default function CadastrarProduto() {
   };
 
   const handleSalvar = async (statusDesejado: 'Publicado' | 'Rascunho') => {
-    if (!nome || !sku || !precoVenda || !estoque) {
+    if (!nome || !precoVenda || !estoque) {
       alert('Por favor, preencha todos os campos obrigatórios (*).');
       return;
     }
@@ -66,7 +65,7 @@ export default function CadastrarProduto() {
       const dadosProduto: Produto = {
         id: id || '',
         nome,
-        sku,
+        sku: '',
         categoria,
         descricao,
         precoVenda: parseFloat(precoVenda.replace(',', '.')),
@@ -187,17 +186,6 @@ export default function CadastrarProduto() {
 
                 <div className="flex gap-[16px] w-full">
                   <div className="flex flex-col gap-2 flex-1">
-                    <label className="text-white text-[12px] font-semibold">SKU *</label>
-                    <input
-                      type="text"
-                      value={sku}
-                      onChange={(e) => setSku(e.target.value)}
-                      placeholder="Ex: HC-GPU-001"
-                      className="w-full bg-gradient-to-br from-[#2F2F2F] to-[#767679] border border-[#8C8C90] rounded-[12px_3px_13px_4px] p-[13px_14px] text-white text-[13px] outline-none focus:border-[#FF7070] placeholder:text-white/50"
-                    />
-                  </div>
-
-                  <div className="flex flex-col gap-2 w-[220px]">
                     <label className="text-white text-[12px] font-semibold">Categoria *</label>
                     <div className="relative w-full h-[48px]">
                       <select
@@ -218,7 +206,7 @@ export default function CadastrarProduto() {
                     </div>
                   </div>
 
-                  <div className="flex flex-col gap-2 w-[220px]">
+                  <div className="flex flex-col gap-2 flex-1">
                     <label className="text-white text-[12px] font-semibold">Exibir na Vitrine *</label>
                     <div className="relative w-full h-[48px]">
                       <select
@@ -227,7 +215,6 @@ export default function CadastrarProduto() {
                         className="w-full h-full bg-gradient-to-br from-[#2F2F2F] to-[#767679] border border-[#8C8C90] rounded-[12px_3px_13px_4px] p-[0_14px] text-white text-[13px] outline-none focus:border-[#FF7070] appearance-none cursor-pointer"
                       >
                         <option value="Nenhuma" className="bg-[#2F2F2F]">Catálogo Geral (Nenhuma)</option>
-                        <option value="Destaque" className="bg-[#2F2F2F]">Em Destaque</option>
                         <option value="Oferta" className="bg-[#2F2F2F]">Em Oferta</option>
                       </select>
                       <div className="absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none">

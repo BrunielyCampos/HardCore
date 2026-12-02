@@ -6,22 +6,16 @@ import { useProdutos } from '../Context/ProdutoContext';
 export default function PrecosEstoque() {
   const { produtos, atualizarProduto } = useProdutos();
 
-  // Estados de Busca e Seleção
   const [busca, setBusca] = useState('');
   const [selecionados, setSelecionados] = useState<string[]>([]);
-
-  // Estados de Rascunho (Prévia)
-  const [percentualDesconto, setPercentualDesconto] = useState('5');
   const [novosPrecos, setNovosPrecos] = useState<Record<string, number>>({});
   const [ajustesEstoque, setAjustesEstoque] = useState<Record<string, string>>({});
 
-  // Filtrar produtos
   const produtosExibidos = produtos.filter(p => 
     p.nome.toLowerCase().includes(busca.toLowerCase()) || 
     p.sku.toLowerCase().includes(busca.toLowerCase())
   );
 
-  // Lógica de Seleção
   const handleToggleSelect = (id: string) => {
     setSelecionados(prev => 
       prev.includes(id) ? prev.filter(item => item !== id) : [...prev, id]
@@ -36,27 +30,10 @@ export default function PrecosEstoque() {
     }
   };
 
-  // Gerar Prévia de Preços (aplica % de redução aos selecionados)
-  const handleGerarPrevia = () => {
-    const desconto = parseFloat(percentualDesconto);
-    if (isNaN(desconto) || desconto <= 0) return;
-
-    const novos = { ...novosPrecos };
-    selecionados.forEach(id => {
-      const prod = produtos.find(p => p.id === id);
-      if (prod) {
-        novos[id] = prod.precoVenda * (1 - desconto / 100);
-      }
-    });
-    setNovosPrecos(novos);
-  };
-
-  // Atualizar inputs de estoque
   const handleAjusteEstoqueChange = (id: string, valor: string) => {
     setAjustesEstoque(prev => ({ ...prev, [id]: valor }));
   };
 
-  // Identificar quais produtos têm alterações pendentes para o Sumário
   const produtosAlterados = produtos.filter(p => {
     const temNovoPreco = novosPrecos[p.id] !== undefined && novosPrecos[p.id] !== p.precoVenda;
     const ajusteEstoqueVal = parseInt(ajustesEstoque[p.id] || '0');
@@ -64,7 +41,6 @@ export default function PrecosEstoque() {
     return temNovoPreco || temNovoEstoque;
   });
 
-  // Ações Finais
   const handleDescartar = () => {
     setNovosPrecos({});
     setAjustesEstoque({});
@@ -75,7 +51,7 @@ export default function PrecosEstoque() {
     produtosAlterados.forEach(p => {
       const novoPreco = novosPrecos[p.id] !== undefined ? novosPrecos[p.id] : p.precoVenda;
       const ajusteEstoqueVal = parseInt(ajustesEstoque[p.id] || '0');
-      const estoqueFinal = Math.max(0, p.estoque + (isNaN(ajusteEstoqueVal) ? 0 : ajusteEstoqueVal)); // Impede estoque negativo
+      const estoqueFinal = Math.max(0, p.estoque + (isNaN(ajusteEstoqueVal) ? 0 : ajusteEstoqueVal));
       
       atualizarProduto(p.id, {
         ...p,
@@ -84,18 +60,15 @@ export default function PrecosEstoque() {
       });
     });
     
-    // Limpa a prévia após salvar
     handleDescartar();
     alert("Alterações aplicadas com sucesso!");
   };
 
   return (
     <div className="flex flex-col min-h-screen w-full bg-[#121214] font-['Inter']">
-      
-      {/* ================= BARRA SUPERIOR ================= */}
       <header className="flex w-full h-[112px] px-8 bg-gradient-to-r from-[#131313] via-[#3D0000] to-[#030000] border-b border-[#520D10] items-center gap-6 shrink-0">
         <div className="w-[180px] h-[100px] flex items-center justify-center overflow-hidden">
-           <img src={logoHardcore} alt="Hardcore Logo" className="object-contain w-full h-full" />
+          <img src={logoHardcore} alt="Hardcore Logo" className="object-contain w-full h-full" />
         </div>
         <div className="w-[1px] h-[36px] bg-[#6A3436]"></div>
         <div className="flex flex-col flex-1 gap-1">
@@ -118,10 +91,7 @@ export default function PrecosEstoque() {
         </div>
       </header>
 
-      {/* ================= CORPO PRINCIPAL ================= */}
       <div className="flex flex-1 w-full">
-        
-        {/* ------ MENU LATERAL ------ */}
         <aside className="w-[224px] bg-[#09090A] border-r border-[#414144] flex flex-col py-7 px-4 gap-6 shrink-0">
           <div className="flex flex-col gap-2">
             <span className="text-[#85858E] text-[10px] font-semibold tracking-[1.6px] mb-2 px-3">OPERAÇÃO DA LOJA</span>
@@ -141,7 +111,6 @@ export default function PrecosEstoque() {
               <span className="text-[#B7B7BF] group-hover:text-white text-[12px] font-normal transition-colors">Cadastrar produto</span>
             </Link>
 
-            {/* ATIVO */}
             <Link to="/precos-estoque" className="flex items-center gap-[10px] h-[48px] px-3 bg-[#391719] border-l-[3px] border-[#FF0000] rounded-r-[2px] rounded-l-[12px] transition-colors">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FF7070" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
               <span className="text-white text-[12px] font-semibold">Preços e estoque</span>
@@ -149,16 +118,13 @@ export default function PrecosEstoque() {
           </div>
 
           <div className="flex flex-col bg-[#202022] p-[14px] rounded-[6px] gap-[10px]">
-             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF7070" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
-             <span className="text-white text-[12px] font-semibold leading-[18px]">Ambiente de gestão</span>
-             <span className="text-[#B7B7BF] text-[11px] font-normal leading-[16.5px]">Catálogo e estoque sob o seu controle.</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FF7070" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
+            <span className="text-white text-[12px] font-semibold leading-[18px]">Ambiente de gestão</span>
+            <span className="text-[#B7B7BF] text-[11px] font-normal leading-[16.5px]">Catálogo e estoque sob o seu controle.</span>
           </div>
         </aside>
 
-        {/* ------ CONTEÚDO PRINCIPAL ------ */}
         <main className="flex-1 p-[32px] flex flex-col gap-6 overflow-y-auto">
-          
-          {/* Header da Seção */}
           <div className="flex justify-between items-center w-full">
             <div className="flex flex-col gap-1">
               <span className="text-[#B7B7BF] text-[11px] font-normal tracking-[1.2px] uppercase">
@@ -168,7 +134,7 @@ export default function PrecosEstoque() {
                 Preços e estoque
               </h1>
               <p className="text-[#B7B7BF] text-[14px] font-normal mt-1 leading-[21px]">
-                Ajuste por produto ou em lote. Confira a prévia antes de confirmar.
+                Ajuste por produto. Confira a prévia antes de confirmar.
               </p>
             </div>
             
@@ -180,7 +146,6 @@ export default function PrecosEstoque() {
             )}
           </div>
 
-          {/* Filtros e Busca */}
           <div className="flex items-center gap-[16px]">
             <div className="flex w-[480px] h-[48px] px-3 bg-white rounded-[19px_21px_4px_4px] items-center gap-3">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="black" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
@@ -188,7 +153,7 @@ export default function PrecosEstoque() {
                 type="text" 
                 value={busca}
                 onChange={(e) => setBusca(e.target.value)}
-                placeholder="Buscar por nome ou SKU" 
+                placeholder="Buscar por nome" 
                 className="flex-1 text-black text-[15px] italic font-light outline-none bg-transparent placeholder:text-black/60"
               />
             </div>
@@ -210,59 +175,7 @@ export default function PrecosEstoque() {
             </div>
           </div>
 
-          {/* ====== Painel Ajuste em Lote ====== */}
-          <div className="w-full bg-gradient-to-br from-[#292729] to-[#1C1C1F] p-[24px] rounded-[8px] border border-[#414144] flex flex-col gap-[20px]">
-            <h2 className="text-white text-[22px] font-['Iosevka_Charon'] font-bold">Ajuste em lote</h2>
-            
-            <div className="flex items-center gap-[16px]">
-              <div className="flex items-center gap-1.5 px-[9px] py-[5px] bg-[#29292B] rounded-[4px]">
-                <div className="w-[5px] h-[5px] bg-[#B7B7BF] rounded-[2px]"></div>
-                <span className="text-[#B7B7BF] text-[11px] font-semibold">{selecionados.length} selecionados</span>
-              </div>
-
-              <div className="flex flex-col justify-center w-[220px] h-[64px] px-[13px] bg-gradient-to-br from-[#2F2F2F] to-[#959595] rounded-[21.33px_5px_23.57px_7px] border border-[#AAAAAA]">
-                <span className="text-[#CCCCCC] text-[10px] italic">O que alterar</span>
-                <div className="flex justify-between items-center w-full">
-                  <span className="text-white text-[14px] italic font-semibold">Preço de venda</span>
-                  <svg width="12" height="6" viewBox="0 0 12 6" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 1 6 5 11 1"></polyline></svg>
-                </div>
-              </div>
-
-              <div className="flex flex-col justify-center w-[208px] h-[64px] px-[13px] bg-gradient-to-br from-[#2F2F2F] to-[#959595] rounded-[21.33px_5px_23.57px_7px] border border-[#AAAAAA]">
-                <span className="text-[#CCCCCC] text-[10px] italic">Operação</span>
-                <div className="flex justify-between items-center w-full">
-                  <span className="text-white text-[14px] italic font-semibold">Reduzir em %</span>
-                  <svg width="12" height="6" viewBox="0 0 12 6" fill="none" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="1 1 6 5 11 1"></polyline></svg>
-                </div>
-              </div>
-
-              <div className="flex flex-col w-[128px] gap-2">
-                <span className="text-white text-[12px] font-semibold">Percentual</span>
-                <input 
-                  type="number" 
-                  value={percentualDesconto}
-                  onChange={(e) => setPercentualDesconto(e.target.value)}
-                  className="w-full bg-gradient-to-br from-[#2F2F2F] to-[#767679] border border-[#8C8C90] rounded-[12px_3px_13px_4px] p-[13px_14px] text-white text-[13px] outline-none focus:border-[#FF7070]"
-                />
-              </div>
-
-              <button 
-                onClick={handleGerarPrevia}
-                disabled={selecionados.length === 0}
-                className="h-[51px] w-[182px] mt-[26px] bg-[#444444] border border-[#09090A] rounded-[5px] text-white text-[13px] font-bold hover:bg-[#555] transition-colors disabled:opacity-50 cursor-pointer"
-              >
-                GERAR PRÉVIA
-              </button>
-            </div>
-            
-            <span className="text-[#B7B7BF] text-[11px] leading-[16.5px]">
-              Selecione os produtos na tabela abaixo e clique em gerar prévia. O estoque pode ser ajustado individualmente.
-            </span>
-          </div>
-
-          {/* ====== TABELA DE PRODUTOS ====== */}
           <div className="flex flex-col w-full bg-gradient-to-br from-[#292729] to-[#1C1C1F] rounded-[8px] border border-[#414144] overflow-hidden">
-            
             <div className="flex items-center w-full bg-[#29292B] px-[18px] py-[16px] gap-[16px]">
               <div 
                 onClick={handleToggleSelectAll}
@@ -358,9 +271,7 @@ export default function PrecosEstoque() {
             </div>
           </div>
 
-          {/* ====== Painel de Confirmação Final ====== */}
           <div className="w-full bg-[#391719] p-[24px] rounded-[8px] border border-[#783236] flex flex-col gap-[18px]">
-            
             <div className="flex items-start gap-[12px] w-full">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#FF7070" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mt-1"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>
               <div className="flex flex-col flex-1 gap-[4px]">
@@ -426,9 +337,7 @@ export default function PrecosEstoque() {
                 </button>
               </div>
             )}
-
           </div>
-
         </main>
       </div>
     </div>

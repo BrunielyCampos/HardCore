@@ -301,6 +301,9 @@ export default function MeusPedidos() {
               const entrega = entregasPorPedido[pedido.id];
               const estado = entrega?.estadoEntrega;
               const pedidoCancelado = pedido.status === 'Cancelado';
+              const pagamentoEstornado =
+                pedido.estadoPagamento?.toUpperCase() === 'ESTORNADO' ||
+                pedido.estadoPagamento?.toUpperCase() === 'REEMBOLSADO';
               const reembolsoPendente =
                 pedido.status === 'Reembolso pendente' ||
                 pedido.estadoBackend === 'CANCELAMENTO_SOLICITADO';
@@ -309,9 +312,26 @@ export default function MeusPedidos() {
               const pagamentoPendente =
                 !pedidoCancelado &&
                 !reembolsoPendente &&
+                !pagamentoEstornado &&
                 !entregaEfetuada &&
                 Boolean(pedido.urlPagamento) &&
                 (!pedido.estadoPagamento || pedido.estadoPagamento.toUpperCase() === 'PENDENTE');
+
+              const podeExibirRastreio =
+                !pagamentoPendente && !cancelada && !reembolsoPendente && !pagamentoEstornado;
+
+              const itensDescricao =
+                pedido.itens && pedido.itens.length > 0
+                  ? pedido.itens
+                      .map((it) => {
+                        const prod = produtos.find((p) => String(p.id) === String(it.id));
+                        const nomeItem = it.nome || prod?.nome || `Produto #${it.id}`;
+                        return it.quantidade && it.quantidade > 1
+                          ? `${nomeItem} (${it.quantidade}x)`
+                          : nomeItem;
+                      })
+                      .join(', ')
+                  : `Pedido #${pedido.id}`;
 
               const enderecoExibicao =
                 entrega?.enderecoDestino ||
@@ -323,15 +343,17 @@ export default function MeusPedidos() {
                 ? 'Pedido cancelado'
                 : reembolsoPendente
                   ? 'Reembolso pendente'
-                  : estado === 'EM_ENTREGA'
-                    ? 'Em rota de entrega'
-                    : estado === 'ENTREGA_FEITA'
-                      ? 'Entrega efetuada'
-                      : estado === 'CANCELADA'
-                        ? 'Entrega cancelada'
-                        : pedido.status === 'Confirmado'
-                          ? 'Em separação'
-                          : pedido.status;
+                  : pagamentoEstornado
+                    ? 'Pedido reembolsado'
+                    : estado === 'EM_ENTREGA'
+                      ? 'Em rota de entrega'
+                      : estado === 'ENTREGA_FEITA'
+                        ? 'Entrega efetuada'
+                        : estado === 'CANCELADA'
+                          ? 'Entrega cancelada'
+                          : pedido.status === 'Confirmado'
+                            ? 'Em separação'
+                            : pedido.status;
 
               return (
                 <div
@@ -344,7 +366,10 @@ export default function MeusPedidos() {
                         PEDIDO #{pedido.id} • {new Date(pedido.dataCriacao).toLocaleString()}
                         {pedido.estadoPagamento ? ` • PAGAMENTO: ${pedido.estadoPagamento}` : ''}
                       </span>
-                      <span className="text-[24px] text-white">
+                      <span className="text-[24px] font-bold text-white">
+                        {itensDescricao}
+                      </span>
+                      <span className="text-[16px] text-[#B3B3B3]">
                         R$ {pedido.valorTotal.toFixed(2).replace('.', ',')}
                       </span>
                     </div>
@@ -352,7 +377,7 @@ export default function MeusPedidos() {
                     <div className="flex flex-wrap items-center gap-3">
                       <span
                         className={`rounded-[5px] border px-3 py-1.5 text-[13px] font-bold ${
-                          cancelada
+                          cancelada || pagamentoEstornado
                             ? 'border-[#FF5555] bg-[#3F0909] text-[#FF6666]'
                             : reembolsoPendente
                               ? 'border-[#FFB26B] bg-[#2A1A0A] text-[#FFB26B]'
@@ -364,7 +389,7 @@ export default function MeusPedidos() {
                         {labelStatus}
                       </span>
 
-                      {!pagamentoPendente && (
+                      {podeExibirRastreio && (
                         <Link
                           to={`/confirmacao/${pedido.id}`}
                           className="flex h-[38px] items-center justify-center rounded-[5px] bg-[#333333] px-4 text-[12px] font-bold tracking-wide text-white transition-colors hover:bg-[#444444]"
@@ -409,7 +434,7 @@ export default function MeusPedidos() {
                         </button>
                       )}
 
-                      {!pedidoCancelado && !reembolsoPendente && !entregaEfetuada && (
+                      {!pedidoCancelado && !reembolsoPendente && !pagamentoEstornado && !entregaEfetuada && (
                         <button
                           disabled={processandoId === pedido.id}
                           onClick={() => handleCancelarPedido(pedido.id, pagamentoPendente)}
@@ -423,7 +448,7 @@ export default function MeusPedidos() {
                         </button>
                       )}
 
-                      {!pedidoCancelado && !reembolsoPendente && entregaEfetuada && (
+                      {!pedidoCancelado && !reembolsoPendente && !pagamentoEstornado && entregaEfetuada && (
                         <button
                           disabled={processandoId === pedido.id}
                           onClick={() => handleSolicitarReembolso(pedido.id)}
@@ -434,7 +459,7 @@ export default function MeusPedidos() {
                       )}
                     </div>
 
-                    {entrega && !cancelada && !reembolsoPendente && entrega.confirmacaoCliente !== true && (
+                    {entrega && !cancelada && !reembolsoPendente && !pagamentoEstornado && entrega.confirmacaoCliente !== true && (
                       <div className="flex gap-3">
                         <button
                           disabled={processandoId === pedido.id}

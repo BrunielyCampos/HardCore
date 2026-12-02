@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext";
 import caveira from "../assets/CatalogoAsset/image 13.png";
 import hardocre3 from "../assets/CatalogoAsset/Hardocre 3.png";
@@ -12,8 +12,6 @@ interface FormDataState {
   email: string;
   senha: string;
   endereco: string;
-  pix: string;
-  contaBancaria: string;
   marketing: boolean;
   terms: boolean;
 }
@@ -23,8 +21,6 @@ const inputFields = [
   { id: "email", label: "E-mail", type: "email", animClass: "anim-email" },
   { id: "senha", label: "Senha (mín. 6)", type: "password", animClass: "anim-senha" },
   { id: "endereco", label: "Endereço", type: "text", animClass: "anim-sobrenome" },
-  { id: "pix", label: "Chave Pix", type: "text", animClass: "anim-cpf" },
-  { id: "contaBancaria", label: "Conta Bancária", type: "text", animClass: "anim-rg" },
 ];
 
 interface CheckboxProps {
@@ -131,8 +127,6 @@ export function Cadastro() {
     email: "",
     senha: "",
     endereco: "",
-    pix: "",
-    contaBancaria: "",
     marketing: false,
     terms: false,
   });
@@ -175,8 +169,8 @@ export function Cadastro() {
         email: formData.email,
         senha: formData.senha,
         endereco: formData.endereco,
-        pix: formData.pix,
-        contaBancaria: formData.contaBancaria,
+        pix: "",
+        contaBancaria: "",
       });
       navigate("/login");
     } catch (err) {
@@ -247,7 +241,7 @@ export function Cadastro() {
               <span className="flex flex-wrap items-center">
                 <span className="mr-[5px]">Estou ciente e CONCORDO com os</span>
                 <a href="#" onClick={(e) => e.stopPropagation()} className="underline decoration-white underline-offset-4 transition-colors hover:text-[#FF5555]">
-                  termos de aceite
+                  termos de uso
                 </a>
                 <span className="mx-[5px]">e</span>
                 <a href="#" onClick={(e) => e.stopPropagation()} className="underline decoration-white underline-offset-4 transition-colors hover:text-[#FF5555]">
@@ -286,6 +280,19 @@ export function Cadastro() {
               {carregando ? "Criando..." : "Criar Conta"}
             </span>
           </button>
+
+          <Link
+            to="/login"
+            className="z-10 mt-[28px] flex items-center gap-[8px] font-['Metal_Mania',cursive] text-[22px] text-white transition-all duration-200 hover:scale-105 hover:text-[#FF7777]"
+          >
+            <span>Já tem uma conta</span>
+            <img
+              className="h-[42px] w-[82px] object-contain"
+              alt="Hardcore"
+              src={hardocre3}
+            />
+            <span>?</span>
+          </Link>
         </form>
       </main>
     </div>
